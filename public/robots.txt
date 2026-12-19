@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /i/
+Disallow: /dashboard
+Disallow: /checkout/
+Disallow: /editor/
+Disallow: /admin
+
+Sitemap: https://invitecraft.app/sitemap.xml

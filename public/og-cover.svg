@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#FAF7F2"/>
+  <rect x="36" y="36" width="1128" height="558" rx="28" stroke="#C29D68" stroke-width="2" stroke-opacity="0.55"/>
+  <circle cx="1040" cy="120" r="180" fill="#E8CCCA" fill-opacity="0.35"/>
+  <circle cx="140" cy="540" r="200" fill="#233C34" fill-opacity="0.08"/>
+  <text x="110" y="215" fill="#C29D68" font-family="Inter, sans-serif" font-size="22" font-weight="600" letter-spacing="6">INVITECRAFT</text>
+  <text x="110" y="305" fill="#233C34" font-family="Playfair Display, Georgia, serif" font-size="62" font-weight="600">Every Special Moment</text>
+  <text x="110" y="382" fill="#233C34" font-family="Playfair Display, Georgia, serif" font-size="62" font-weight="600">Deserves a Beautiful Invitation.</text>
+  <text x="110" y="458" fill="#5D5A55" font-family="Inter, sans-serif" font-size="26">Personalized digital invitations &amp; mobile celebration websites.</text>
+</svg>
