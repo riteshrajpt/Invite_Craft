@@ -16,9 +16,9 @@ if ([string]::IsNullOrWhiteSpace($RzpKeyId) -or -not $RzpKeyId.StartsWith("rzp_l
 
 $RzpKeySecretSecure = Read-Host "Enter newly rotated LIVE RAZORPAY_KEY_SECRET" -AsSecureString
 $RzpWebhookSecretSecure = Read-Host "Enter LIVE RAZORPAY_WEBHOOK_SECRET (from Razorpay Webhooks)" -AsSecureString
-$ProdOrigin = Read-Host "Enter production domain for ALLOWED_ORIGINS (e.g. https://invitecraft.app)"
+$ProdOrigin = Read-Host "Enter production domain for ALLOWED_ORIGINS (default: https://invitecraft-cyan.vercel.app)"
 if ([string]::IsNullOrWhiteSpace($ProdOrigin)) {
-  throw "Production domain is required for ALLOWED_ORIGINS"
+  $ProdOrigin = "https://invitecraft-cyan.vercel.app"
 }
 
 $Bstr1 = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($RzpKeySecretSecure)

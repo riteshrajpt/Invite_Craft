@@ -70,6 +70,13 @@ function SupabaseAuthSync() {
       const u = data.session?.user;
       if (u) {
         void syncUser(u.id, u.email, u.user_metadata, u.created_at);
+      } else {
+        const hasAuthCallback =
+          window.location.hash.includes('access_token') ||
+          window.location.search.includes('code=');
+        if (!hasAuthCallback) {
+          signOut();
+        }
       }
     });
 

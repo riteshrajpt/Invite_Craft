@@ -27,7 +27,7 @@ export async function upsertCloudInvitation(
   const { data: sessionData } = await supabase.auth.getSession();
   const sessionUser = sessionData.session?.user;
   if (!sessionUser || sessionUser.id !== userId) {
-    throw new Error('Please sign in via email magic link before completing checkout.');
+    throw new Error('Your browser session expired or came from Local Preview Mode. Please sign out and sign in again with your email magic link.');
   }
 
   // Ensure matching profiles row exists (satisfies invitations_user_id_fkey)
