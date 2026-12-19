@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -14,6 +14,7 @@ import {
 import { useAppStore } from '@/stores/appStore';
 import { InvitationArtwork } from '@/features/templates/InvitationArtwork';
 import {
+  checkServerOrderStatus,
   createServerRazorpayOrder,
   isLivePaymentAvailable,
   loadRazorpayScript,
@@ -47,8 +48,63 @@ export function CheckoutPage() {
 
   const [selectedPlanCode, setSelectedPlanCode] = useState<PlanCode>('premium');
   const [processing, setProcessing] = useState(false);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+  const [activeServerOrderId, setActiveServerOrderId] = useState<string | null>(null);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [failureMessage, setFailureMessage] = useState<string | null>(null);
+  const pollRef = useRef<number | null>(null);
+
+  const stopPolling = () => {
+    if (pollRef.current !== null) {
+      window.clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  };
+
+  useEffect(() => () => stopPolling(), []);
+
+  const unlockLocallyAndNavigate = (paymentId: string, planCode: PlanCode) => {
+    if (!invitation || !currentUser) return;
+    const pending = useAppStore.getState().createPendingOrder({
+      invitationId: invitation.id,
+      planCode,
+      userId: currentUser.id,
+    });
+    useAppStore.getState().fulfillVerifiedOrder({
+      orderId: pending.id,
+      razorpayOrderId: pending.razorpayOrderId,
+      razorpayPaymentId: paymentId,
+      method: 'razorpay (verified)',
+    });
+    toast('Payment verified!', 'Your invitation is now unlocked.', 'success');
+    navigate('/dashboard?tab=purchased');
+  };
+
+  const handleCheckPaymentStatus = async (orderIdOverride?: string, silent = false) => {
+    const targetId = orderIdOverride ?? activeServerOrderId;
+    if (!targetId) return;
+    if (!silent) setCheckingStatus(true);
+    try {
+      const res = await checkServerOrderStatus(targetId);
+      if (res.paid) {
+        stopPolling();
+        setProcessing(false);
+        useLoadingStore.getState().stopAction();
+        unlockLocallyAndNavigate(res.razorpay_payment_id || 'verified', selectedPlanCode);
+      } else if (!silent) {
+        setFailureMessage(
+          res.error_description ||
+            'Payment not yet confirmed by Razorpay. If money was debited, wait 1–2 minutes and click Check Payment Status again.',
+        );
+      }
+    } catch (err) {
+      if (!silent) {
+        setFailureMessage(err instanceof Error ? err.message : 'Could not check payment status.');
+      }
+    } finally {
+      if (!silent) setCheckingStatus(false);
+    }
+  };
 
   if (!invitation || !template) {
     return (
@@ -83,7 +139,15 @@ export function CheckoutPage() {
           throw new Error('Could not load Razorpay Checkout SDK.');
         }
         const orderData = await createServerRazorpayOrder(cloudId, selectedPlan.code);
+        setActiveServerOrderId(orderData.order_id);
         useLoadingStore.getState().stopAction();
+
+        // Poll Razorpay server-side every 5s in case the UPI QR iframe stays stuck after bank payment
+        stopPolling();
+        pollRef.current = window.setInterval(() => {
+          void handleCheckPaymentStatus(orderData.order_id, true);
+        }, 5000);
+
         const rzp = new window.Razorpay({
           key: orderData.key_id,
           amount: orderData.amount_paise,
@@ -94,6 +158,7 @@ export function CheckoutPage() {
           prefill: { name: currentUser.fullName, email: currentUser.email, contact: currentUser.phone },
           theme: { color: '#233C34' },
           handler: async (resp) => {
+            stopPolling();
             useLoadingStore.getState().startAction('Confirming payment signature…');
             try {
               await verifyServerRazorpayPayment({
@@ -102,20 +167,7 @@ export function CheckoutPage() {
                 razorpay_payment_id: resp.razorpay_payment_id,
                 razorpay_signature: resp.razorpay_signature,
               });
-              // Unlock locally right after server HMAC verification succeeded
-              const pending = useAppStore.getState().createPendingOrder({
-                invitationId: invitation.id,
-                planCode: selectedPlan.code,
-                userId: currentUser.id,
-              });
-              useAppStore.getState().fulfillVerifiedOrder({
-                orderId: pending.id,
-                razorpayOrderId: pending.razorpayOrderId,
-                razorpayPaymentId: resp.razorpay_payment_id,
-                method: 'razorpay (verified)',
-              });
-              toast('Payment verified!', 'Your invitation is now unlocked.', 'success');
-              navigate('/dashboard?tab=purchased');
+              unlockLocallyAndNavigate(resp.razorpay_payment_id, selectedPlan.code);
             } catch (err) {
               setFailureMessage(err instanceof Error ? err.message : 'Server signature verification failed.');
             } finally {
@@ -125,9 +177,10 @@ export function CheckoutPage() {
           },
           modal: {
             ondismiss: () => {
+              stopPolling();
               setProcessing(false);
               useLoadingStore.getState().stopAction();
-              setFailureMessage('Checkout was cancelled. No charge was unlocked.');
+              void handleCheckPaymentStatus(orderData.order_id, false);
             },
           },
         });
@@ -315,6 +368,18 @@ export function CheckoutPage() {
                   : `Verify Test-Mode Payment (${selectedPlan ? formatPrice(selectedPlan.pricePaise) : ''})`
                 : 'Sign In to Complete Checkout'}
             </Button>
+
+            {isLivePaymentAvailable && activeServerOrderId && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="w-full"
+                loading={checkingStatus}
+                onClick={() => void handleCheckPaymentStatus()}
+              >
+                I Have Already Paid — Check Payment Status
+              </Button>
+            )}
 
             {!isLivePaymentAvailable && (
               <div className="grid grid-cols-2 gap-2">

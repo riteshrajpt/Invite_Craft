@@ -38,7 +38,7 @@ if (-not [string]::IsNullOrWhiteSpace($RzpKeySecret)) {
 }
 
 Write-Host "`n3) Deploying all 6 Edge Functions..." -ForegroundColor Cyan
-npx supabase functions deploy create-order verify-payment razorpay-webhook create-download-url submit-rsvp delete-account --yes
+npx supabase functions deploy create-order verify-payment check-order-status razorpay-webhook create-download-url submit-rsvp delete-account --yes
 if ($LASTEXITCODE -ne 0) { throw "supabase functions deploy failed (exit $LASTEXITCODE)" }
 
 Write-Host "`nAll done! Webhook URL for Razorpay Test Dashboard:" -ForegroundColor Green

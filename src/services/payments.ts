@@ -79,3 +79,20 @@ export async function verifyServerRazorpayPayment(payload: {
   if (error) throw new Error(error.message || 'Payment verification failed');
   return data;
 }
+
+export async function checkServerOrderStatus(orderId: string) {
+  if (!supabase) {
+    throw new Error('Supabase is not configured.');
+  }
+  const { data, error } = await supabase.functions.invoke('check-order-status', {
+    body: { order_id: orderId },
+  });
+  if (error) throw new Error(error.message || 'Could not check payment status');
+  return data as {
+    paid: boolean;
+    status: string;
+    order_id?: string;
+    razorpay_payment_id?: string;
+    error_description?: string | null;
+  };
+}
